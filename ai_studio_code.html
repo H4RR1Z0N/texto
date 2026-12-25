@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>DocuMente Local — Buscador Semántico de PDFs Offline</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f1f3f9;
+      --border: #e2e6f0;
+      --text: #161925;
+      --text-muted: #5d6478;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff4ff;
+      --success: #0f766e;
+      --success-soft: #e6f7f5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --mark-bg: #fde68a;
+      --mark-text: #1f2937;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1017;
+      --surface: #151923;
+      --surface-2: #1c2230;
+      --border: #283044;
+      --text: #eef1f7;
+      --text-muted: #9aa3b8;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #17253d;
+      --success: #2dd4bf;
+      --success-soft: #112a29;
+      --warn: #fbbf24;
+      --warn-soft: #312611;
+      --danger: #f87171;
+      --danger-soft: #33191b;
+      --mark-bg: #854d0e;
+      --mark-text: #fef3c7;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .brand-text { min-width: 0; }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .pill.ok { background: var(--success-soft); color: var(--success); border-color: transparent; }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .pill.info { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--text-muted); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    [data-theme="dark"] .btn-primary { color: #0b1020; }
+    .btn-danger { color: var(--danger); border-color: transparent; background: var(--danger-soft); }
+    .btn-danger:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .btn-icon { width: 34px; height: 34px; padding: 0; }
+    .badge {
+      display: inline-block;
+      min-width: 18px;
+      padding: 1px 5px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .alert.warn { background: var(--warn-soft); color: var(--warn); }
+    .alert.info { background: var(--accent-soft); color: var(--accent); }
+    .alert.danger { background: var(--danger-soft); color: var(--danger); }
+    .alert.ok { background: var(--success-soft); color: var(--success); }
+
+    /* Progress Card */
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #6366f1);
+      transition: width 0.2s ease;
+    }
+    .progress-sub {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 44px 24px;
+      text-align: center;
+      background: var(--surface);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-icon {
+      font-size: 42px;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .dropzone h1 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+    }
+    .dropzone p {
+      margin: 0 auto 20px;
+      max-width: 520px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .dropzone-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .feature-strip {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .feature-strip strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+    /* Drag overlay */
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(37, 99, 235, 0.14);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+    .global-drop-box {
+      background: var(--surface);
+      border: 2px dashed var(--accent);
+      border-radius: 18px;
+      padding: 36px 48px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Search Box */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 15px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 13px 72px 13px 40px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+    .search-kbd {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      pointer-events: none;
+    }
+
+    .controls-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .filters-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--text-muted);
+    }
+    .filters-inline label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .filters-inline select,
+    .filters-inline input[type="number"] {
+      padding: 4px 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+    }
+    .filters-inline input[type="number"] { width: 62px; }
+
+    .history-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Results */
+    .results-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 0 2px;
+      flex-wrap: wrap;
+    }
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s;
+    }
+    .result-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .result-location {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .result-location strong { color: var(--text); }
+    .result-scores {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .score-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .score-tag.high { background: var(--success-soft); color: var(--success); }
+    .result-text {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-text mark {
+      background: var(--mark-bg);
+      color: var(--mark-text);
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .context-block {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-left: 3px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .context-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+    .result-actions {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-header h2 { margin: 0; font-size: 16px; }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .list-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--surface-2);
+    }
+    .list-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .list-item-main { min-width: 0; flex: 1; }
+    .list-item-title { font-weight: 600; font-size: 13.5px; word-break: break-word; }
+    .list-item-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .list-item-actions { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+
+    .setting-group {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .setting-group h3 { margin: 0; font-size: 13.5px; }
+    .setting-group p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+    .diag-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .diag-box span { display: block; color: var(--text-muted); font-size: 11px; }
+    .diag-box strong { font-size: 13px; }
+    .model-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .model-option.active { border-color: var(--accent); background: var(--accent-soft); }
+    .model-option input { margin-top: 3px; }
+    .model-option small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #161925;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      animation: toastIn 0.2s ease;
+    }
+    [data-theme="dark"] .toast { background: #eef1f7; color: #161925; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--text-muted); }
+    .mono { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div class="brand-text">
+          <div class="brand-title">DocuMente Local</div>
+          <div class="brand-sub" id="activeDocSubtitle">Sin documento activo · 100% privado</div>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <span class="pill" id="netPill"><span class="dot"></span> <span id="netLabel">Verificando</span></span>
+        <span class="pill" id="aiPill"><span class="dot"></span> <span id="aiLabel">IA sin cargar</span></span>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn" id="btnOpenLibrary" title="Biblioteca de PDFs">📚 Biblioteca <span class="badge" id="libCount">0</span></button>
+        <button class="btn" id="btnOpenFavs" title="Citas guardadas">★ Citas <span class="badge" id="favCount">0</span></button>
+        <button class="btn" id="btnOpenSettings" title="Ajustes e IA">⚙ Ajustes</button>
+        <button class="btn btn-icon" id="btnTheme" title="Cambiar tema">🌓</button>
+        <button class="btn btn-primary" id="btnUpload">+ Subir PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Protocol warning if opened as file:// -->
+    <div id="fileProtocolBanner" class="alert warn hidden">
+      <div>
+        <strong>Aviso para modo offline completo:</strong> Estás abriendo este HTML con <code>file://</code>. Algunos navegadores bloquean Workers y caché offline así. Para funcionamiento 100% garantizado, ábrelo desde un servidor local (ej. <code>python -m http.server</code>) o hosting estático HTTPS.
+      </div>
+      <button class="btn btn-sm" id="btnDismissFileBanner">Entendido</button>
+    </div>
+
+    <!-- Model mismatch banner -->
+    <div id="modelMismatchBanner" class="alert info hidden">
+      <div>
+        Este PDF fue indexado con <strong id="mismatchOldModel"></strong> y tu modelo activo es <strong id="mismatchNewModel"></strong>. Puedes buscar por palabras exactas o re-indexarlo para usar búsqueda semántica.
+      </div>
+      <button class="btn btn-sm btn-primary" id="btnReindexActive">Re-indexar ahora</button>
+    </div>
+
+    <!-- Progress Card (Model download or PDF indexing) -->
+    <section id="progressCard" class="card hidden">
+      <div class="progress-header">
+        <span id="progressTitle">Preparando…</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="progressPercent" class="mono">0%</span>
+          <button class="btn btn-sm btn-danger hidden" id="btnCancelJob">Cancelar</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-sub">
+        <span id="progressDetail">Iniciando…</span>
+        <span id="progressExtra"></span>
+      </div>
+    </section>
+
+    <!-- Generic Alert -->
+    <div id="noticeBanner" class="alert hidden">
+      <span id="noticeText"></span>
+      <button class="btn btn-sm" id="btnCloseNotice">Cerrar</button>
+    </div>
+
+    <!-- Dropzone (when no active doc) -->
+    <section id="dropzone" class="dropzone">
+      <span class="dropzone-icon">📄</span>
+      <h1>Busca citas, títulos e ideas dentro de tus PDFs</h1>
+      <p>
+        Todo se procesa localmente en tu navegador. Usa búsqueda híbrida (<strong>significado con IA + coincidencia exacta BM25</strong>) y guarda tus índices para funcionar <strong>offline</strong> tras la primera descarga.
+      </p>
+      <div class="dropzone-actions">
+        <button class="btn btn-primary" id="btnDropUpload">+ Seleccionar PDF</button>
+        <button class="btn" id="btnPrepareAI">⚡ Preparar IA offline</button>
+        <button class="btn" id="btnImportIndexHome">⤓ Importar índice (.dmindex)</button>
+      </div>
+      <div class="feature-strip">
+        <div><strong>🔒 100% Privado</strong>Ningún archivo ni consulta sale de tu PC.</div>
+        <div><strong>🧠 Búsqueda semántica</strong>Encuentra pasajes aunque no uses las mismas palabras.</div>
+        <div><strong>❝ Citas y títulos</strong>Soporta frases exactas entre comillas y filtro de capítulos.</div>
+        <div><strong>⚡ Caché instantáneo</strong>Cada PDF se indexa una sola vez en IndexedDB.</div>
+      </div>
+    </section>
+
+    <!-- Search Workspace -->
+    <section id="workspace" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔎</span>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder='Escribe una idea, cita, título o "frase exacta"...'
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="search-kbd">Ctrl+K</span>
+          </div>
+          <button class="btn btn-primary" id="btnSearch" style="height:46px; padding:0 18px;">Buscar</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="segmented" id="modeSegmented" role="tablist" aria-label="Modo de búsqueda">
+            <button data-mode="hybrid" class="active">Híbrido</button>
+            <button data-mode="semantic">Significado</button>
+            <button data-mode="exact">Cita exacta</button>
+          </div>
+
+          <div class="filters-inline">
+            <label><input type="checkbox" id="chkTitlesOnly" /> Solo títulos</label>
+            <select id="scopeSelect" title="Alcance de búsqueda">
+              <option value="active">PDF activo</option>
+              <option value="all">Toda la biblioteca</option>
+            </select>
+            <span>Págs:</span>
+            <input type="number" id="pageMin" min="1" placeholder="1" aria-label="Página inicial" />
+            <span>–</span>
+            <input type="number" id="pageMax" min="1" placeholder="fin" aria-label="Página final" />
+          </div>
+        </div>
+
+        <div id="aiHintRow" class="alert info hidden" style="margin-top:12px;">
+          <span>La IA semántica aún no está cargada. Ahora mismo funciona búsqueda exacta (BM25 + citas).</span>
+          <button class="btn btn-sm btn-primary" id="btnEnableAIFromBar">Activar búsqueda por significado</button>
+        </div>
+
+        <div id="historyRow" class="history-row hidden"></div>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsSummary">Escribe una consulta para buscar en tu documento.</span>
+        <span id="resultsTiming" class="mono"></span>
+      </div>
+
+      <div id="resultsList" class="results-list"></div>
+    </section>
+  </main>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden />
+  <input type="file" id="indexInput" accept=".dmindex,application/json" hidden />
+
+  <!-- Global drag overlay -->
+  <div id="dropOverlay" class="global-drop-overlay hidden">
+    <div class="global-drop-box">Suelta tu PDF aquí para indexarlo localmente</div>
+  </div>
+
+  <!-- Library Modal -->
+  <div id="libraryModal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="libModalTitle">
+      <div class="modal-header">
+        <h2 id="libModalTitle">Biblioteca local de PDFs</h2>
+        <button class="btn btn-sm" data-close="libraryModal">Cerrar</button>
+      </div>
+      <div class="modal-body" id="libraryBody"></div>
+      <div class="modal-footer">
+        <button class="btn" id="btnImportIndexLib">⤓ Importar .dmindex</button>
+        <button class="btn btn-primary" id="btnUploadFromLib">+ Subir nuevo PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorites Modal -->
+  <div id="favsModal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="favModalTitle">
+      <div class="modal-header">
+        <h2 id="favModalTitle">Citas guardadas</h2>
+        <button class="btn btn-sm" data-close="favsModal">Cerrar</button>
+      </div>
+      <div class="modal-body" id="favsBody"></div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCopyAllFavs">Copiar todas</button>
+        <button class="btn" id="btnExportFavsMd">Exportar .md</button>
+        <button class="btn" id="btnExportFavsCsv">Exportar .csv</button>
+        <button class="btn" id="btnExportFavsJson">Exportar .json</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Ajustes y Diagnóstico Offline</h2>
+        <button class="btn btn-sm" data-close="settingsModal">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <h3>Modelo de IA para búsqueda semántica</h3>
+          <p>Se descarga una sola vez y queda guardado en caché del navegador para uso offline.</p>
+          <div id="modelOptions" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnLoadSelectedModel">Cargar / descargar modelo</button>
+            <button class="btn btn-sm" id="btnForceWasm">Forzar CPU (WASM)</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>Diagnóstico del navegador</h3>
+          <div class="diag-grid">
+            <div class="diag-box"><span>Motor activo</span><strong id="diagDevice">—</strong></div>
+            <div class="diag-box"><span>WebGPU disponible</span><strong id="diagWebGPU">—</strong></div>
+            <div class="diag-box"><span>Espacio usado</span><strong id="diagStorage">—</strong></div>
+            <div class="diag-box"><span>Persistencia</span><strong id="diagPersist">—</strong></div>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>Gestión de datos locales</h3>
+          <p>Puedes liberar espacio en cualquier momento. Los PDFs originales en tu PC nunca se modifican.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnRequestPersist">Solicitar almacenamiento persistente</button>
+            <button class="btn btn-sm btn-danger" id="btnClearModelCache">Borrar caché de modelos IA</button>
+            <button class="btn btn-sm btn-danger" id="btnClearAllDocs">Borrar biblioteca</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="settingsModal">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script type="module">
+    /* =========================================================================
+       CONFIGURACIÓN Y MODELOS
+    ========================================================================= */
+    const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs';
+    const PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
+    const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+    const MODELS = {
+      e5: {
+        key: 'e5',
+        id: 'Xenova/multilingual-e5-small',
+        name: 'Rápido y ligero (multilingual-e5-small)',
+        size: '~118 MB (q8)',
+        dtype: 'q8',
+        dim: 384,
+        batchSize: 12,
+        desc: 'Excelente equilibrio velocidad/calidad en español. Ideal para la mayoría de PCs y CPU (WASM).',
+        queryPrefix: 'query: ',
+        docPrefix: () => 'passage: ',
+      },
+      gemma2: {
+        key: 'gemma2',
+        id: 'onnx-community/embeddinggemma-2-ONNX',
+        name: 'Máxima precisión (embeddinggemma-2-ONNX)',
+        size: '~175 MB (q4)',
+        dtype: 'q4',
+        dim: 768,
+        batchSize: 6,
+        desc: 'Calidad superior en significado, conceptos largos y español técnico. Muy rápido con WebGPU.',
+        queryPrefix: 'task: search result | query: ',
+        docPrefix: (title) => `title: ${title || 'none'} | text: `,
+      },
+    };
+
+    const STOPWORDS = new Set([
+      'de','la','que','el','en','y','a','los','del','se','las','por','un','para','con','no','una',
+      'su','al','lo','como','mas','pero','sus','le','ya','o','este','si','porque','esta','entre',
+      'cuando','muy','sin','sobre','tambien','me','hasta','hay','donde','quien','desde','todo',
+      'nos','durante','todos','uno','les','ni','contra','otros','ese','eso','ante','ellos','e',
+      'esto','mi','antes','algunos','unos','yo','otro','otras','otra','tu','the','of','and','to',
+      'in','is','it','for','on','with','as','by','an','be','this','that','are','from','at'
+    ]);
+
+    /* =========================================================================
+       ESTADO GLOBAL
+    ========================================================================= */
+    const state = {
+      db: null,
+      pdfjs: null,
+      worker: null,
+      modelKey: localStorage.getItem('dm_model_key') || 'e5',
+      forceWasm: localStorage.getItem('dm_force_wasm') === '1',
+      modelLoadedKey: null,
+      modelDevice: null,
+      modelLoading: false,
+      docs: [],
+      activeDocId: null,
+      favorites: [],
+      history: [],
+      mode: 'hybrid',
+      results: [],
+      selectedIndex: -1,
+      expandedContexts: new Set(),
+      cancelRequested: false,
+      busy: false,
+      webgpuAvailable: false,
+      lastFileBuffer: null, // para re-indexar no es necesario, usamos chunks ya guardados
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    /* =========================================================================
+       UTILIDADES
+    ========================================================================= */
+    function toast(msg, ms = 2600) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), ms);
+    }
+
+    function escapeHtml(str = '') {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(str = '') {
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function tokenize(str = '') {
+      const norm = normalizeText(str);
+      return norm.split(/[^a-z0-9]+/).filter((t) => t.length > 1);
+    }
+
+    function tokenizeForBM25(str = '') {
+      return tokenize(str).filter((t) => !STOPWORDS.has(t));
+    }
+
+    function buildAccentInsensitiveRegex(term) {
+      const map = {
+        a: '[aàáâãäå]', e: '[eèéêë]', i: '[iìíîï]',
+        o: '[oòóôõö]', u: '[uùúûü]', n: '[nñ]', c: '[cç]',
+      };
+      const clean = normalizeText(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return clean.split('').map((ch) => map[ch] || ch).join('');
+    }
+
+    function highlightText(rawText, phrases, tokens) {
+      let safe = escapeHtml(rawText);
+      const terms = [];
+      for (const p of phrases) if (p.length >= 2) terms.push(buildAccentInsensitiveRegex(p));
+      const uniqueToks = [...new Set(tokens)].filter((t) => t.length >= 2).sort((a, b) => b.length - a.length);
+      for (const t of uniqueToks.slice(0, 18)) {
+        terms.push(`(?<![A-Za-zÀ-ÿ0-9])${buildAccentInsensitiveRegex(t)}(?![A-Za-zÀ-ÿ0-9])`);
+      }
+      if (!terms.length) return safe;
+      try {
+        const rx = new RegExp(`(${terms.join('|')})`, 'gi');
+        safe = safe.replace(rx, '<mark>$1</mark>');
+      } catch { /* sin resaltar */ }
+      return safe;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 MB';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function parseQuery(raw) {
+      const phrases = [];
+      const remainder = raw.replace(/"([^"]+)"/g, (_, p) => {
+        if (p.trim()) phrases.push(p.trim());
+        return ' ';
+      });
+      const tokensAll = tokenize(raw);
+      const tokensContent = tokenizeForBM25(remainder);
+      return {
+        raw: raw.trim(),
+        phrases,
+        phrasesNorm: phrases.map(normalizeText),
+        tokens: tokensContent.length ? tokensContent : tokensAll,
+      };
+    }
+
+    async function sha256Buffer(buffer) {
+      if (crypto?.subtle?.digest) {
+        const hashBuf = await crypto.subtle.digest('SHA-256', buffer);
+        return [...new Uint8Array(hashBuf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+      }
+      // Respaldo simple FNV-1a para contextos sin crypto.subtle
+      const view = new Uint8Array(buffer);
+      let h = 2166136261;
+      for (let i = 0; i < view.length; i += Math.max(1, Math.floor(view.length / 50000))) {
+        h ^= view[i];
+        h = Math.imul(h, 16777619);
+      }
+      return `fnv_${(h >>> 0).toString(16)}_${view.length}`;
+    }
+
+    function float32ToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunk = 0x8000;
+      const parts = [];
+      for (let i = 0; i < bytes.length; i += chunk) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)));
+      }
+      return btoa(parts.join(''));
+    }
+
+    function base64ToArrayBuffer(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function showNotice(text, type = 'info') {
+      const el = $('noticeBanner');
+      el.className = `alert ${type}`;
+      $('noticeText').textContent = text;
+    }
+
+    function showProgress(title, percent, detail = '', extra = '', cancelable = false) {
+      $('progressCard').classList.remove('hidden');
+      $('progressTitle').textContent = title;
+      const pct = Math.max(0, Math.min(100, Math.round(percent)));
+      $('progressPercent').textContent = `${pct}%`;
+      $('progressFill').style.width = `${pct}%`;
+      $('progressDetail').textContent = detail;
+      $('progressExtra').textContent = extra;
+      $('btnCancelJob').classList.toggle('hidden', !cancelable);
+    }
+
+    function hideProgress() {
+      $('progressCard').classList.add('hidden');
+      $('btnCancelJob').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       TEMA Y RED
+    ========================================================================= */
+    function initTheme() {
+      const saved = localStorage.getItem('dm_theme');
+      const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('dm_theme', next);
+    }
+
+    function updateStatusPills() {
+      const online = navigator.onLine;
+      const netPill = $('netPill');
+      netPill.className = `pill ${online ? 'ok' : 'warn'}`;
+      $('netLabel').textContent = online ? 'Online (caché activo)' : 'Modo offline';
+
+      const aiPill = $('aiPill');
+      if (state.modelLoading) {
+        aiPill.className = 'pill info';
+        $('aiLabel').textContent = 'Cargando IA…';
+      } else if (state.modelLoadedKey) {
+        aiPill.className = 'pill ok';
+        $('aiLabel').textContent = `IA lista (${state.modelDevice?.toUpperCase() || 'OK'})`;
+      } else {
+        aiPill.className = 'pill';
+        $('aiLabel').textContent = 'IA sin cargar';
+      }
+
+      const activeDoc = getActiveDoc();
+      const showHint = !!activeDoc && !state.modelLoadedKey;
+      $('aiHintRow').classList.toggle('hidden', !showHint);
+
+      if (activeDoc && state.modelLoadedKey && activeDoc.modelId && activeDoc.modelId !== MODELS[state.modelKey].id) {
+        $('mismatchOldModel').textContent = activeDoc.modelId.split('/').pop();
+        $('mismatchNewModel').textContent = MODELS[state.modelKey].id.split('/').pop();
+        $('modelMismatchBanner').classList.remove('hidden');
+      } else {
+        $('modelMismatchBanner').classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       INDEXEDDB
+    ========================================================================= */
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('DocuMenteLocalDB', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('docs')) {
+            db.createObjectStore('docs', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('favorites')) {
+            db.createObjectStore('favorites', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('meta')) {
+            db.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbReq(storeName, mode, fn) {
+      return new Promise((resolve, reject) => {
+        const tx = state.db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        const req = fn(store);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadAllFromDB() {
+      state.docs = await dbReq('docs', 'readonly', (s) => s.getAll());
+      state.docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      state.favorites = await dbReq('favorites', 'readonly', (s) => s.getAll());
+      state.favorites.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+      const hist = await dbReq('meta', 'readonly', (s) => s.get('history'));
+      state.history = hist?.value || [];
+
+      // Reconstruir índices BM25 en memoria (rápido)
+      for (const doc of state.docs) {
+        doc._bm25 = buildBM25Index(doc.chunks);
+        doc._vec = doc.vectors ? new Float32Array(doc.vectors) : null;
+      }
+
+      const lastId = localStorage.getItem('dm_active_doc');
+      if (lastId && state.docs.some((d) => d.id === lastId)) {
+        state.activeDocId = lastId;
+      } else if (state.docs.length) {
+        state.activeDocId = state.docs[0].id;
+      }
+
+      updateCounts();
+      renderView();
+      renderHistory();
+    }
+
+    async function saveDoc(doc) {
+      const serializable = {
+        id: doc.id,
+        name: doc.name,
+        pages: doc.pages,
+        size: doc.size,
+        modelId: doc.modelId,
+        dim: doc.dim,
+        createdAt: doc.createdAt,
+        chunks: doc.chunks,
+        vectors: doc.vectors,
+      };
+      await dbReq('docs', 'readwrite', (s) => s.put(serializable));
+      doc._bm25 = buildBM25Index(doc.chunks);
+      doc._vec = doc.vectors ? new Float32Array(doc.vectors) : null;
+      const idx = state.docs.findIndex((d) => d.id === doc.id);
+      if (idx >= 0) state.docs[idx] = doc;
+      else state.docs.unshift(doc);
+      updateCounts();
+    }
+
+    async function deleteDoc(id) {
+      await dbReq('docs', 'readwrite', (s) => s.delete(id));
+      state.docs = state.docs.filter((d) => d.id !== id);
+      if (state.activeDocId === id) {
+        state.activeDocId = state.docs[0]?.id || null;
+        localStorage.setItem('dm_active_doc', state.activeDocId || '');
+      }
+      updateCounts();
+      renderView();
+      renderLibrary();
+      toast('Documento eliminado.');
+    }
+
+    async function addHistory(q) {
+      const clean = q.trim();
+      if (!clean) return;
+      state.history = [clean, ...state.history.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      await dbReq('meta', 'readwrite', (s) => s.put({ key: 'history', value: state.history }));
+      renderHistory();
+    }
+
+    function getActiveDoc() {
+      return state.docs.find((d) => d.id === state.activeDocId) || null;
+    }
+
+    function updateCounts() {
+      $('libCount').textContent = state.docs.length;
+      $('favCount').textContent = state.favorites.length;
+    }
+
+    /* =========================================================================
+       BM25 LÉXICO EN MEMORIA
+    ========================================================================= */
+    function buildBM25Index(chunks) {
+      const N = chunks.length;
+      const df = new Map();
+      const docLens = new Int32Array(N);
+      const tfs = new Array(N);
+      let totalLen = 0;
+
+      for (let i = 0; i < N; i++) {
+        const toks = tokenizeForBM25(chunks[i].text);
+        docLens[i] = toks.length;
+        totalLen += toks.length;
+        const tf = new Map();
+        for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+        tfs[i] = tf;
+        for (const t of tf.keys()) df.set(t, (df.get(t) || 0) + 1);
+        // Guardar texto normalizado para búsqueda rápida de frases exactas
+        chunks[i]._norm = normalizeText(chunks[i].text);
+      }
+
+      const avgdl = N > 0 ? totalLen / N : 1;
+      const idf = new Map();
+      for (const [term, count] of df.entries()) {
+        idf.set(term, Math.log(1 + (N - count + 0.5) / (count + 0.5)));
+      }
+      return { N, df, idf, docLens, tfs, avgdl };
+    }
+
+    function scoreBM25(index, chunkIdx, queryTokens, k1 = 1.5, b = 0.75) {
+      const tf = index.tfs[chunkIdx];
+      const dl = index.docLens[chunkIdx] || 1;
+      const avgdl = index.avgdl || 1;
+      let score = 0;
+      for (const t of queryTokens) {
+        const f = tf.get(t);
+        if (!f) continue;
+        const idf = index.idf.get(t) || 0.2;
+        score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (dl / avgdl))));
+      }
+      return score;
+    }
+
+    /* =========================================================================
+       EXTRACCIÓN DE PDF (PDF.js) Y SEGMENTACIÓN INTELIGENTE
+    ========================================================================= */
+    async function ensurePdfJs() {
+      if (state.pdfjs) return state.pdfjs;
+      const lib = await import(PDFJS_URL);
+      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+      state.pdfjs = lib;
+      return lib;
+    }
+
+    function isProbableHeading(text, height, medianHeight) {
+      const t = text.trim();
+      if (t.length < 3 || t.length > 110) return false;
+      const words = t.split(/\s+/).length;
+      if (words > 14) return false;
+      const bigger = medianHeight > 0 && height >= medianHeight * 1.16;
+      const chapterPattern = /^(cap[ií]tulo|secci[oó]n|parte|unidad|tema|pr[oó]logo|ep[ií]logo|introducci[oó]n|conclusi[oó]n|anexo|ap[eé]ndice)\b/i.test(t);
+      const numberedPattern = /^(\d+(\.\d+){0,2}|[IVXLCDM]+)[.)]\s+[A-ZÁÉÍÓÚÑ]/u.test(t);
+      const allCaps = t.length >= 4 && t.length <= 70 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{3}/u.test(t);
+      const endsLikeProse = /[,;]$/.test(t);
+      if (endsLikeProse) return false;
+      return bigger || chapterPattern || numberedPattern || (allCaps && words <= 9);
+    }
+
+    async function extractPdfChunks(arrayBuffer, onProgress) {
+      const pdfjs = await ensurePdfJs();
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      const numPages = doc.numPages;
+
+      const pagesLines = [];
+      const fontHeights = [];
+      let totalWords = 0;
+
+      for (let p = 1; p <= numPages; p++) {
+        if (state.cancelRequested) throw new Error('CANCELLED');
+        const page = await doc.getPage(p);
+        const content = await page.getTextContent();
+
+        // Agrupar items en líneas según coordenada Y
+        const lines = [];
+        let current = null;
+        for (const item of content.items) {
+          if (!item.str) continue;
+          const y = Math.round(item.transform[5] * 2) / 2;
+          const h = Math.abs(item.height || item.transform[3] || 0);
+          if (!current || Math.abs(current.y - y) > 3.2 || item.hasEOL) {
+            if (current && current.text.trim()) lines.push(current);
+            current = { y, text: item.str, height: h };
+          } else {
+            const needsSpace = !current.text.endsWith(' ') && !item.str.startsWith(' ') && !current.text.endsWith('-');
+            current.text += (needsSpace ? ' ' : '') + item.str;
+            if (h > current.height) current.height = h;
+          }
+          if (item.hasEOL && current) {
+            if (current.text.trim()) lines.push(current);
+            current = null;
+          }
+        }
+        if (current && current.text.trim()) lines.push(current);
+
+        // Limpiar líneas y detectar saltos de párrafo por distancia vertical
+        const cleaned = [];
+        for (let i = 0; i < lines.length; i++) {
+          const text = lines[i].text.replace(/\s+/g, ' ').trim();
+          if (!text) continue;
+          const h = lines[i].height;
+          if (h > 4 && h < 48) fontHeights.push(Math.round(h * 10) / 10);
+          totalWords += text.split(/\s+/).length;
+          const gap = i > 0 ? Math.abs(lines[i - 1].y - lines[i].y) : 0;
+          cleaned.push({ text, height: h, newPara: i > 0 && h > 0 && gap > h * 1.65 });
+        }
+
+        pagesLines.push({ page: p, lines: cleaned });
+        onProgress?.(p, numPages);
+      }
+
+      if (totalWords < 25) {
+        const err = new Error('SCANNED_PDF');
+        err.pages = numPages;
+        throw err;
+      }
+
+      // Altura mediana de fuente para detectar encabezados
+      fontHeights.sort((a, b) => a - b);
+      const medianHeight = fontHeights.length ? fontHeights[Math.floor(fontHeights.length * 0.5)] : 0;
+
+      // Construir fragmentos (chunks) inteligentes con solapamiento
+      const chunks = [];
+      let currentHeading = '';
+      const TARGET_WORDS = 210;
+      const OVERLAP_WORDS = 35;
+
+      let buf = [];
+      let bufWords = 0;
+      let bufPage = 1;
+
+      const flushChunk = (keepOverlap = true) => {
+        const text = buf.join(' ').replace(/-\s+/g, '').replace(/\s+/g, ' ').trim();
+        if (text.length < 25) { buf = []; bufWords = 0; return; }
+        chunks.push({
+          text,
+          page: bufPage,
+          heading: currentHeading,
+          isHeading: false,
+        });
+        if (keepOverlap) {
+          const words = text.split(/\s+/);
+          const overlap = words.slice(-OVERLAP_WORDS).join(' ');
+          buf = overlap ? [overlap] : [];
+          bufWords = overlap ? Math.min(OVERLAP_WORDS, words.length) : 0;
+        } else {
+          buf = [];
+          bufWords = 0;
+        }
+      };
+
+      for (const pl of pagesLines) {
+        for (const line of pl.lines) {
+          if (isProbableHeading(line.text, line.height, medianHeight)) {
+            if (bufWords >= 40) flushChunk(false);
+            currentHeading = line.text;
+            chunks.push({
+              text: line.text,
+              page: pl.page,
+              heading: line.text,
+              isHeading: true,
+            });
+            bufPage = pl.page;
+            continue;
+          }
+
+          if (bufWords === 0) bufPage = pl.page;
+          if (line.newPara && bufWords >= TARGET_WORDS * 0.72) {
+            flushChunk(true);
+            bufPage = pl.page;
+          }
+
+          const lineWords = line.text.split(/\s+/).length;
+          buf.push(line.text);
+          bufWords += lineWords;
+
+          if (bufWords >= TARGET_WORDS) {
+            // Intentar cortar limpio al final de oración
+            const joined = buf.join(' ');
+            const lastDot = joined.lastIndexOf('. ');
+            if (lastDot > joined.length * 0.55) {
+              const head = joined.slice(0, lastDot + 1).trim();
+              const tail = joined.slice(lastDot + 1).trim();
+              chunks.push({ text: head, page: bufPage, heading: currentHeading, isHeading: false });
+              const overlap = head.split(/\s+/).slice(-OVERLAP_WORDS).join(' ');
+              buf = [overlap, tail].filter(Boolean);
+              bufWords = buf.join(' ').split(/\s+/).length;
+              bufPage = pl.page;
+            } else {
+              flushChunk(true);
+              bufPage = pl.page;
+            }
+          }
+        }
+      }
+      if (bufWords > 0) flushChunk(false);
+
+      return { numPages, chunks };
+    }
+
+    /* =========================================================================
+       WEB WORKER DE IA (TRANSFORMERS.JS v4)
+    ========================================================================= */
+    const WORKER_SOURCE = `
+      let pipelineFn = null;
+      let envRef = null;
+      let extractor = null;
+      let activeModelId = null;
+      let activeDevice = null;
+
+      function l2Normalize(vec) {
+        let sum = 0;
+        for (let i = 0; i < vec.length; i++) sum += vec[i] * vec[i];
+        const norm = Math.sqrt(sum) || 1;
+        for (let i = 0; i < vec.length; i++) vec[i] /= norm;
+        return vec;
+      }
+
+      self.onmessage = async (e) => {
+        const msg = e.data;
+        try {
+          if (msg.type === 'load') {
+            if (!pipelineFn) {
+              const mod = await import('${TRANSFORMERS_URL}');
+              pipelineFn = mod.pipeline;
+              envRef = mod.env;
+              envRef.allowLocalModels = false;
+              envRef.useBrowserCache = true;
+            }
+
+            let device = 'wasm';
+            if (!msg.forceWasm && typeof navigator !== 'undefined' && 'gpu' in navigator) {
+              try {
+                const adapter = await navigator.gpu.requestAdapter();
+                if (adapter) device = 'webgpu';
+              } catch (_) {}
+            }
+
+            const makePipe = async (dev) => pipelineFn('feature-extraction', msg.modelId, {
+              device: dev,
+              dtype: msg.dtype,
+              progress_callback: (info) => {
+                self.postMessage({ type: 'load-progress', info });
+              }
+            });
+
+            try {
+              extractor = await makePipe(device);
+              activeDevice = device;
+            } catch (err) {
+              if (device === 'webgpu') {
+                self.postMessage({ type: 'load-fallback', reason: String(err?.message || err) });
+                extractor = await makePipe('wasm');
+                activeDevice = 'wasm';
+              } else {
+                throw err;
+              }
+            }
+
+            activeModelId = msg.modelId;
+            self.postMessage({ type: 'load-done', modelId: activeModelId, device: activeDevice });
+          }
+
+          else if (msg.type === 'embed-batch') {
+            if (!extractor) throw new Error('Modelo no cargado');
+            const { reqId, texts } = msg;
+            const out = await extractor(texts, { pooling: 'mean', normalize: true });
+            const [batchSize, dim] = out.dims;
+            const flat = new Float32Array(batchSize * dim);
+            for (let i = 0; i < batchSize; i++) {
+              const slice = out.data.subarray(i * dim, (i + 1) * dim);
+              const copy = new Float32Array(slice);
+              l2Normalize(copy);
+              flat.set(copy, i * dim);
+            }
+            self.postMessage(
+              { type: 'embed-batch-done', reqId, dim, count: batchSize, vectors: flat.buffer },
+              [flat.buffer]
+            );
+          }
+
+          else if (msg.type === 'embed-query') {
+            if (!extractor) throw new Error('Modelo no cargado');
+            const { reqId, text } = msg;
+            const out = await extractor(text, { pooling: 'mean', normalize: true });
+            const vec = new Float32Array(out.data);
+            l2Normalize(vec);
+            self.postMessage(
+              { type: 'embed-query-done', reqId, vector: vec.buffer },
+              [vec.buffer]
+            );
+          }
+        } catch (err) {
+          self.postMessage({ type: 'error', reqId: msg.reqId, message: String(err?.message || err) });
+        }
+      };
+    `;
+
+    let pendingReqs = new Map();
+    let reqCounter = 1;
+    let modelLoadPromise = null;
+
+    function ensureWorker() {
+      if (state.worker) return state.worker;
+      const blob = new Blob([WORKER_SOURCE], { type: 'text/javascript' });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url, { type: 'module' });
+      worker.onmessage = handleWorkerMessage;
+      worker.onerror = (err) => {
+        console.error('Worker error:', err);
+        showNotice('Error en el Worker de IA. Verifica tu conexión inicial o usa un servidor local (localhost).', 'danger');
+      };
+      state.worker = worker;
+      return worker;
+    }
+
+    function handleWorkerMessage(e) {
+      const msg = e.data;
+      if (msg.type === 'load-progress') {
+        const info = msg.info || {};
+        if (info.status === 'progress' && info.total) {
+          const pct = (info.loaded / info.total) * 100;
+          const file = (info.file || '').split('/').pop();
+          showProgress(
+            `Descargando ${MODELS[state.modelKey].id.split('/').pop()}…`,
+            pct,
+            file,
+            `${formatBytes(info.loaded)} / ${formatBytes(info.total)}`
+          );
+        } else if (info.status === 'initiate') {
+          showProgress(
+            `Preparando ${MODELS[state.modelKey].id.split('/').pop()}…`,
+            5,
+            `Iniciando ${(info.file || '').split('/').pop()}`
+          );
+        }
+      } else if (msg.type === 'load-fallback') {
+        toast('WebGPU no respondió; usando CPU (WASM) automáticamente.');
+      } else if (msg.type === 'load-done') {
+        state.modelLoadedKey = state.modelKey;
+        state.modelDevice = msg.device;
+        state.modelLoading = false;
+        hideProgress();
+        updateStatusPills();
+        updateDiagnostics();
+        toast(`IA lista con ${msg.device.toUpperCase()} (caché offline guardado).`);
+        if (pendingReqs.has('load')) {
+          pendingReqs.get('load').resolve();
+          pendingReqs.delete('load');
+        }
+      } else if (msg.type === 'embed-batch-done' || msg.type === 'embed-query-done') {
+        const p = pendingReqs.get(msg.reqId);
+        if (p) {
+          p.resolve(msg);
+          pendingReqs.delete(msg.reqId);
+        }
+      } else if (msg.type === 'error') {
+        if (state.modelLoading && pendingReqs.has('load')) {
+          state.modelLoading = false;
+          hideProgress();
+          updateStatusPills();
+          pendingReqs.get('load').reject(new Error(msg.message));
+          pendingReqs.delete('load');
+        } else if (msg.reqId && pendingReqs.has(msg.reqId)) {
+          pendingReqs.get(msg.reqId).reject(new Error(msg.message));
+          pendingReqs.delete(msg.reqId);
+        } else {
+          showNotice(`Error de IA: ${msg.message}`, 'danger');
+        }
+      }
+    }
+
+    function loadModel(key = state.modelKey) {
+      if (state.modelLoadedKey === key && !state.modelLoading) return Promise.resolve();
+      if (modelLoadPromise) return modelLoadPromise;
+
+      const cfg = MODELS[key];
+      state.modelKey = key;
+      localStorage.setItem('dm_model_key', key);
+      state.modelLoading = true;
+      updateStatusPills();
+      showProgress(`Cargando ${cfg.name}…`, 2, 'La primera vez descarga el modelo; luego funciona offline.');
+
+      const worker = ensureWorker();
+      modelLoadPromise = new Promise((resolve, reject) => {
+        pendingReqs.set('load', {
+          resolve: () => { modelLoadPromise = null; resolve(); },
+          reject: (err) => { modelLoadPromise = null; reject(err); },
+        });
+        worker.postMessage({
+          type: 'load',
+          modelId: cfg.id,
+          dtype: cfg.dtype,
+          forceWasm: state.forceWasm,
+        });
+      });
+      return modelLoadPromise;
+    }
+
+    function embedBatchInWorker(texts) {
+      const reqId = `b_${reqCounter++}`;
+      return new Promise((resolve, reject) => {
+        pendingReqs.set(reqId, { resolve, reject });
+        state.worker.postMessage({ type: 'embed-batch', reqId, texts });
+      });
+    }
+
+    function embedQueryInWorker(text) {
+      const reqId = `q_${reqCounter++}`;
+      return new Promise((resolve, reject) => {
+        pendingReqs.set(reqId, { resolve, reject });
+        state.worker.postMessage({ type: 'embed-query', reqId, text });
+      });
+    }
+
+    /* =========================================================================
+       FLUJO PRINCIPAL DE INDEXACIÓN
+    ========================================================================= */
+    async function processPdfFile(file) {
+      if (state.busy) return toast('Ya hay una operación en curso.');
+      if (!file || (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf')) {
+        return toast('Por favor selecciona un archivo PDF válido.');
+      }
+
+      state.busy = true;
+      state.cancelRequested = false;
+
+      try {
+        showProgress(`Leyendo "${file.name}"…`, 3, 'Calculando huella digital del archivo…');
+        const arrayBuffer = await file.arrayBuffer();
+        const hash = await sha256Buffer(arrayBuffer);
+
+        const existing = state.docs.find((d) => d.id === hash);
+        if (existing) {
+          hideProgress();
+          state.activeDocId = existing.id;
+          localStorage.setItem('dm_active_doc', existing.id);
+          renderView();
+          toast('¡PDF ya indexado! Cargado al instante desde caché local.');
+          return;
+        }
+
+        // Extraer texto y estructura
+        const { numPages, chunks } = await extractPdfChunks(arrayBuffer, (p, total) => {
+          showProgress(
+            `Extrayendo texto de "${file.name}"…`,
+            5 + (p / total) * 20,
+            `Página ${p} de ${total}`,
+            '',
+            true
+          );
+        });
+
+        const cfg = MODELS[state.modelKey];
+        let vectorsBuffer = null;
+        let usedModelId = null;
+        let dim = 0;
+
+        // Intentar cargar/usar modelo IA (si falla por estar offline sin caché, guarda solo BM25)
+        let aiReady = false;
+        try {
+          await loadModel(state.modelKey);
+          aiReady = true;
+        } catch (err) {
+          showNotice(
+            'No se pudo descargar el modelo IA (¿sin conexión?). El PDF se guardó para búsqueda exacta/BM25. Podrás indexar vectores cuando actives la IA.',
+            'warn'
+          );
+        }
+
+        if (aiReady) {
+          const result = await vectorizeChunks(chunks, cfg, file.name);
+          vectorsBuffer = result.vectorsBuffer;
+          dim = result.dim;
+          usedModelId = cfg.id;
+        }
+
+        const docObj = {
+          id: hash,
+          name: file.name,
+          pages: numPages,
+          size: file.size,
+          modelId: usedModelId,
+          dim,
+          createdAt: Date.now(),
+          chunks: chunks.map(({ text, page, heading, isHeading }) => ({ text, page, heading, isHeading })),
+          vectors: vectorsBuffer,
+        };
+
+        await saveDoc(docObj);
+        state.activeDocId = docObj.id;
+        localStorage.setItem('dm_active_doc', docObj.id);
+        state.results = [];
+        state.expandedContexts.clear();
+        hideProgress();
+        renderView();
+        toast(
+          aiReady
+            ? `"${file.name}" indexado (${chunks.length} fragmentos con IA).`
+            : `"${file.name}" guardado (${chunks.length} fragmentos, solo búsqueda exacta).`
+        );
+      } catch (err) {
+        hideProgress();
+        if (err?.message === 'CANCELLED') {
+          toast('Indexación cancelada.');
+        } else if (err?.message === 'SCANNED_PDF') {
+          showNotice(
+            `Este PDF (${err.pages} págs.) parece estar escaneado como imagen y no tiene texto seleccionable. Necesita OCR previo.`,
+            'warn'
+          );
+        } else {
+          console.error(err);
+          showNotice(`Error al procesar el PDF: ${err?.message || err}`, 'danger');
+        }
+      } finally {
+        state.busy = false;
+        state.cancelRequested = false;
+        updateStatusPills();
+      }
+    }
+
+    async function vectorizeChunks(chunks, cfg, docName) {
+      const total = chunks.length;
+      const bs = cfg.batchSize;
+      const t0 = performance.now();
+      let dim = cfg.dim;
+      let flat = null;
+
+      for (let i = 0; i < total; i += bs) {
+        if (state.cancelRequested) throw new Error('CANCELLED');
+        const slice = chunks.slice(i, i + bs);
+        const texts = slice.map((c) => cfg.docPrefix(c.heading) + c.text);
+        const res = await embedBatchInWorker(texts);
+        if (!flat) {
+          dim = res.dim;
+          flat = new Float32Array(total * dim);
+        }
+        flat.set(new Float32Array(res.vectors), i * dim);
+
+        const done = Math.min(i + bs, total);
+        const elapsed = (performance.now() - t0) / 1000;
+        const rate = done / Math.max(elapsed, 0.1);
+        const eta = Math.max(0, Math.round((total - done) / rate));
+        showProgress(
+          `Indexando significado de "${docName}"…`,
+          25 + (done / total) * 75,
+          `Fragmento ${done} de ${total} (${state.modelDevice?.toUpperCase() || 'IA'})`,
+          eta > 0 ? `~${eta} s restantes` : 'Terminando…',
+          true
+        );
+      }
+
+      return { vectorsBuffer: flat ? flat.buffer : null, dim };
+    }
+
+    async function reindexDoc(docId) {
+      const doc = state.docs.find((d) => d.id === docId);
+      if (!doc || state.busy) return;
+      state.busy = true;
+      state.cancelRequested = false;
+      try {
+        const cfg = MODELS[state.modelKey];
+        await loadModel(state.modelKey);
+        const { vectorsBuffer, dim } = await vectorizeChunks(doc.chunks, cfg, doc.name);
+        doc.vectors = vectorsBuffer;
+        doc.dim = dim;
+        doc.modelId = cfg.id;
+        await saveDoc(doc);
+        hideProgress();
+        renderView();
+        renderLibrary();
+        toast(`"${doc.name}" re-indexado con ${cfg.id.split('/').pop()}.`);
+      } catch (err) {
+        hideProgress();
+        if (err?.message === 'CANCELLED') toast('Re-indexación cancelada.');
+        else showNotice(`No se pudo re-indexar: ${err?.message || err}`, 'danger');
+      } finally {
+        state.busy = false;
+        state.cancelRequested = false;
+        updateStatusPills();
+      }
+    }
+
+    /* =========================================================================
+       MOTOR DE BÚSQUEDA HÍBRIDA (COSENO + BM25 + RRF)
+    ========================================================================= */
+    async function runSearch() {
+      const raw = $('searchInput').value.trim();
+      if (!raw) {
+        state.results = [];
+        renderResults();
+        $('resultsSummary').textContent = 'Escribe una consulta para buscar en tu documento.';
+        $('resultsTiming').textContent = '';
+        return;
+      }
+
+      const scope = $('scopeSelect').value;
+      const docsToSearch = scope === 'all' ? state.docs : [getActiveDoc()].filter(Boolean);
+      if (!docsToSearch.length) return;
+
+      const t0 = performance.now();
+      const q = parseQuery(raw);
+      const mode = state.mode;
+      const titlesOnly = $('chkTitlesOnly').checked;
+      const minPage = parseInt($('pageMin').value, 10) || 1;
+      const maxPage = parseInt($('pageMax').value, 10) || Infinity;
+
+      const activeModelId = MODELS[state.modelKey].id;
+      let queryVec = null;
+      const needsSemantic = mode === 'hybrid' || mode === 'semantic';
+
+      if (needsSemantic && state.modelLoadedKey === state.modelKey) {
+        const prefix = MODELS[state.modelKey].queryPrefix;
+        const res = await embedQueryInWorker(prefix + raw);
+        queryVec = new Float32Array(res.vector);
+      } else if (mode === 'semantic' && !state.modelLoadedKey) {
+        toast('Activa la IA semántica primero para usar modo "Significado".');
+      }
+
+      const candidates = [];
+
+      for (const doc of docsToSearch) {
+        const hasMatchingVec = !!(queryVec && doc._vec && doc.dim === queryVec.length && doc.modelId === activeModelId);
+        const lexRanked = [];
+        const semRanked = [];
+        const itemMap = new Map();
+
+        for (let i = 0; i < doc.chunks.length; i++) {
+          const ch = doc.chunks[i];
+          if (ch.page < minPage || ch.page > maxPage) continue;
+          if (titlesOnly && !ch.isHeading) continue;
+
+          // Puntuación léxica BM25 + bonus de frase exacta
+          let lexScore = scoreBM25(doc._bm25, i, q.tokens);
+          let phraseMatched = false;
+          if (q.phrasesNorm.length) {
+            const normText = ch._norm || normalizeText(ch.text);
+            let allFound = true;
+            for (const p of q.phrasesNorm) {
+              if (normText.includes(p)) {
+                lexScore += 6;
+                phraseMatched = true;
+              } else {
+                allFound = false;
+              }
+            }
+            if (mode === 'exact' && !allFound) continue;
+          } else if (raw.length >= 8 && (ch._norm || normalizeText(ch.text)).includes(normalizeText(raw))) {
+            lexScore += 5;
+            phraseMatched = true;
+          }
+          if (ch.isHeading && lexScore > 0) lexScore *= 1.35;
+
+          // Puntuación semántica (producto escalar = coseno en vectores L2)
+          let semScore = 0;
+          if (hasMatchingVec) {
+            const offset = i * doc.dim;
+            let dot = 0;
+            for (let d = 0; d < doc.dim; d++) dot += queryVec[d] * doc._vec[offset + d];
+            semScore = dot;
+          }
+
+          if (lexScore > 0) lexRanked.push({ i, score: lexScore });
+          if (hasMatchingVec) semRanked.push({ i, score: semScore });
+
+          itemMap.set(i, {
+            docId: doc.id,
+            docName: doc.name,
+            chunkIdx: i,
+            chunk: ch,
+            lexScore,
+            semScore,
+            phraseMatched,
+            hasVec: hasMatchingVec,
+            finalScore: 0,
+          });
+        }
+
+        lexRanked.sort((a, b) => b.score - a.score);
+        semRanked.sort((a, b) => b.score - a.score);
+
+        // Asignar ranking con Reciprocal Rank Fusion (RRF)
+        const RRF_K = 45;
+        const lexRank = new Map();
+        lexRanked.slice(0, 80).forEach((x, idx) => lexRank.set(x.i, idx + 1));
+        const semRank = new Map();
+        semRanked.slice(0, 80).forEach((x, idx) => semRank.set(x.i, idx + 1));
+
+        for (const [i, item] of itemMap.entries()) {
+          if (mode === 'exact') {
+            if (item.lexScore <= 0) continue;
+            item.finalScore = item.lexScore;
+          } else if (mode === 'semantic' && item.hasVec) {
+            item.finalScore = item.semScore;
+          } else {
+            // Híbrido (o respaldo léxico si el doc aún no tiene vectores del modelo activo)
+            if (item.hasVec) {
+              const rSem = semRank.get(i);
+              const rLex = lexRank.get(i);
+              if (!rSem && !rLex) continue;
+              const sSem = rSem ? 1.15 / (RRF_K + rSem) : 0;
+              const sLex = rLex ? 0.95 / (RRF_K + rLex) : 0;
+              const bonus = item.phraseMatched ? 0.012 : 0;
+              item.finalScore = sSem + sLex + bonus;
+            } else {
+              if (item.lexScore <= 0) continue;
+              item.finalScore = item.lexScore;
+            }
+          }
+          candidates.push(item);
+        }
+      }
+
+      candidates.sort((a, b) => b.finalScore - a.finalScore);
+      const top = candidates.slice(0, 20);
+
+      // Normalizar porcentaje visual 0–100 respecto al mejor resultado / similitud real
+      const maxScore = top[0]?.finalScore || 1;
+      for (const item of top) {
+        if (mode === 'semantic' && item.hasVec) {
+          item.pct = Math.max(1, Math.min(99, Math.round(item.semScore * 100)));
+        } else {
+          item.pct = Math.max(15, Math.min(99, Math.round((item.finalScore / maxScore) * 96)));
+        }
+      }
+
+      state.results = top;
+      state.selectedIndex = top.length ? 0 : -1;
+      state.expandedContexts.clear();
+
+      const ms = Math.round(performance.now() - t0);
+      $('resultsTiming').textContent = `${ms} ms`;
+      const usedSemanticLabel = queryVec ? (mode === 'exact' ? 'cita exacta' : mode === 'semantic' ? 'IA semántica' : 'híbrido IA + BM25') : 'léxico BM25';
+      $('resultsSummary').textContent = top.length
+        ? `${top.length} pasajes más relevantes · motor: ${usedSemanticLabel}`
+        : `Sin coincidencias en ${scope === 'all' ? 'la biblioteca' : 'el PDF activo'}.`;
+
+      renderResults(q);
+      addHistory(raw);
+    }
+
+    /* =========================================================================
+       RENDERIZADO
+    ========================================================================= */
+    function renderView() {
+      const doc = getActiveDoc();
+      $('dropzone').classList.toggle('hidden', !!doc);
+      $('workspace').classList.toggle('hidden', !doc);
+
+      if (doc) {
+        const semFlag = doc.modelId ? `IA: ${doc.modelId.split('/').pop()}` : 'Solo BM25';
+        $('activeDocSubtitle').textContent = `${doc.name} · ${doc.pages} págs · ${doc.chunks.length} fragmentos · ${semFlag}`;
+      } else {
+        $('activeDocSubtitle').textContent = 'Sin documento activo · 100% privado';
+      }
+
+      updateStatusPills();
+      if (doc && state.results.length) {
+        renderResults(parseQuery($('searchInput').value.trim()));
+      } else if (doc) {
+        $('resultsList').innerHTML = `<div class="empty-state">Prueba buscar una idea (ej. <em>"qué dice sobre la memoria"</em>), una <strong>"cita exacta"</strong> o marca <strong>Solo títulos</strong>.</div>`;
+      }
+    }
+
+    function renderHistory() {
+      const row = $('historyRow');
+      if (!state.history.length) { row.classList.add('hidden'); return; }
+      row.classList.remove('hidden');
+      row.innerHTML = '<span>Recientes:</span>' + state.history.map(
+        (h) => `<button class="chip" data-hist="${escapeHtml(h)}">${escapeHtml(h)}</button>`
+      ).join('');
+      row.querySelectorAll('[data-hist]').forEach((btn) => {
+        btn.onclick = () => {
+          $('searchInput').value = btn.dataset.hist;
+          runSearch();
+        };
+      });
+    }
+
+    function isFavorite(docId, chunkIdx) {
+      return state.favorites.some((f) => f.id === `${docId}_${chunkIdx}`);
+    }
+
+    function renderResults(q = parseQuery($('searchInput').value.trim())) {
+      const list = $('resultsList');
+      if (!state.results.length) {
+        list.innerHTML = `<div class="empty-state">No se encontraron pasajes. Intenta usar otras palabras o cambiar a modo <strong>Híbrido</strong> / <strong>Significado</strong>.</div>`;
+        return;
+      }
+
+      const showDocName = $('scopeSelect').value === 'all' || state.docs.length > 1;
+      list.innerHTML = state.results.map((item, idx) => {
+        const key = `${item.docId}_${item.chunkIdx}`;
+        const expanded = state.expandedContexts.has(key);
+        const fav = isFavorite(item.docId, item.chunkIdx);
+        const doc = state.docs.find((d) => d.id === item.docId);
+        const prev = expanded && doc && item.chunkIdx > 0 ? doc.chunks[item.chunkIdx - 1] : null;
+        const next = expanded && doc && item.chunkIdx + 1 < doc.chunks.length ? doc.chunks[item.chunkIdx + 1] : null;
+
+        const tags = [];
+        if (item.chunk.isHeading) tags.push('Título');
+        if (item.phraseMatched) tags.push('Cita exacta');
+        if (item.hasVec && item.semScore > 0.35 && state.mode !== 'exact') tags.push('Significado');
+
+        return `
+          <article class="result-card ${idx === state.selectedIndex ? 'selected' : ''}" data-idx="${idx}">
+            <div class="result-head">
+              <div class="result-location">
+                ${showDocName ? `<strong>${escapeHtml(item.docName)}</strong> ·` : ''}
+                <strong>Pág. ${item.chunk.page}</strong>
+                ${item.chunk.heading && !item.chunk.isHeading ? `· <span>${escapeHtml(item.chunk.heading)}</span>` : ''}
+                ${tags.map((t) => `<span class="pill info" style="padding:1px 7px; font-size:10.5px;">${t}</span>`).join('')}
+              </div>
+              <div class="result-scores">
+                <span class="score-tag ${item.pct >= 80 ? 'high' : ''}">${item.pct}% relevancia</span>
+              </div>
+            </div>
+
+            ${prev ? `<div class="context-block"><span class="context-label">Contexto anterior (Pág. ${prev.page})</span>${escapeHtml(prev.text)}</div>` : ''}
+            <p class="result-text">${highlightText(item.chunk.text, q.phrases, q.tokens)}</p>
+            ${next ? `<div class="context-block"><span class="context-label">Contexto siguiente (Pág. ${next.page})</span>${escapeHtml(next.text)}</div>` : ''}
+
+            <div class="result-actions">
+              <button class="btn btn-sm" data-action="context" data-idx="${idx}">${expanded ? 'Ocultar contexto' : 'Ver contexto ±'}</button>
+              <button class="btn btn-sm" data-action="copy" data-idx="${idx}">Copiar cita</button>
+              <button class="btn btn-sm ${fav ? 'btn-primary' : ''}" data-action="fav" data-idx="${idx}">${fav ? '★ Guardada' : '☆ Guardar'}</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      list.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.onclick = () => handleResultAction(btn.dataset.action, Number(btn.dataset.idx));
+      });
+    }
+
+    async function handleResultAction(action, idx) {
+      const item = state.results[idx];
+      if (!item) return;
+      const key = `${item.docId}_${item.chunkIdx}`;
+
+      if (action === 'context') {
+        if (state.expandedContexts.has(key)) state.expandedContexts.delete(key);
+        else state.expandedContexts.add(key);
+        renderResults();
+      } else if (action === 'copy') {
+        const citation = `> "${item.chunk.text}"\n(${item.docName}, pág. ${item.chunk.page})`;
+        try {
+          await navigator.clipboard.writeText(citation);
+          toast('Cita copiada con número de página.');
+        } catch {
+          toast('No se pudo acceder al portapapeles.');
+        }
+      } else if (action === 'fav') {
+        if (isFavorite(item.docId, item.chunkIdx)) {
+          await dbReq('favorites', 'readwrite', (s) => s.delete(key));
+          state.favorites = state.favorites.filter((f) => f.id !== key);
+          toast('Cita quitada de favoritos.');
+        } else {
+          const favObj = {
+            id: key,
+            docId: item.docId,
+            docName: item.docName,
+            page: item.chunk.page,
+            heading: item.chunk.heading || '',
+            text: item.chunk.text,
+            savedAt: Date.now(),
+          };
+          await dbReq('favorites', 'readwrite', (s) => s.put(favObj));
+          state.favorites.unshift(favObj);
+          toast('Cita guardada en favoritos.');
+        }
+        updateCounts();
+        renderResults();
+      }
+    }
+
+    /* =========================================================================
+       BIBLIOTECA, EXPORTAR / IMPORTAR ÍNDICE (.dmindex)
+    ========================================================================= */
+    function renderLibrary() {
+      const body = $('libraryBody');
+      if (!state.docs.length) {
+        body.innerHTML = '<div class="empty-state">Aún no tienes PDFs guardados localmente.</div>';
+        return;
+      }
+      const activeModel = MODELS[state.modelKey].id;
+      body.innerHTML = state.docs.map((doc) => {
+        const isActive = doc.id === state.activeDocId;
+        const vecBytes = doc.vectors ? doc.vectors.byteLength : 0;
+        const modelShort = doc.modelId ? doc.modelId.split('/').pop() : 'Sin vectores (solo BM25)';
+        const needsReindex = doc.modelId !== activeModel;
+        return `
+          <div class="list-item ${isActive ? 'active' : ''}">
+            <div class="list-item-main">
+              <div class="list-item-title">${escapeHtml(doc.name)} ${isActive ? '· <span class="muted">(Activo)</span>' : ''}</div>
+              <div class="list-item-meta">
+                ${doc.pages} págs · ${doc.chunks.length} fragmentos · IA: ${escapeHtml(modelShort)} · Índice: ${formatBytes(vecBytes)}
+              </div>
+            </div>
+            <div class="list-item-actions">
+              ${!isActive ? `<button class="btn btn-sm btn-primary" data-lib-open="${doc.id}">Abrir</button>` : ''}
+              ${needsReindex ? `<button class="btn btn-sm" data-lib-reindex="${doc.id}">Re-indexar</button>` : ''}
+              <button class="btn btn-sm" data-lib-export="${doc.id}" title="Exportar índice">⤒</button>
+              <button class="btn btn-sm btn-danger" data-lib-del="${doc.id}" title="Eliminar">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      body.querySelectorAll('[data-lib-open]').forEach((b) => b.onclick = () => {
+        state.activeDocId = b.dataset.libOpen;
+        localStorage.setItem('dm_active_doc', state.activeDocId);
+        state.results = [];
+        closeModal('libraryModal');
+        renderView();
+      });
+      body.querySelectorAll('[data-lib-reindex]').forEach((b) => b.onclick = () => {
+        closeModal('libraryModal');
+        reindexDoc(b.dataset.libReindex);
+      });
+      body.querySelectorAll('[data-lib-export]').forEach((b) => b.onclick = () => exportIndex(b.dataset.libExport));
+      body.querySelectorAll('[data-lib-del]').forEach((b) => b.onclick = () => deleteDoc(b.dataset.libDel));
+    }
+
+    function exportIndex(docId) {
+      const doc = state.docs.find((d) => d.id === docId);
+      if (!doc) return;
+      const payload = {
+        format: 'documente-index-v1',
+        id: doc.id,
+        name: doc.name,
+        pages: doc.pages,
+        size: doc.size,
+        modelId: doc.modelId,
+        dim: doc.dim,
+        createdAt: doc.createdAt,
+        chunks: doc.chunks,
+        vectorsB64: doc.vectors ? float32ToBase64(doc.vectors) : null,
+      };
+      downloadFile(`${doc.name.replace(/\.pdf$/i, '')}.dmindex`, JSON.stringify(payload), 'application/json');
+      toast('Índice exportado (.dmindex).');
+    }
+
+    async function importIndexFile(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.format !== 'documente-index-v1' || !Array.isArray(data.chunks)) {
+          throw new Error('Formato de índice no válido.');
+        }
+        const docObj = {
+          id: data.id || `imp_${Date.now()}`,
+          name: data.name || file.name,
+          pages: data.pages || 1,
+          size: data.size || 0,
+          modelId: data.modelId || null,
+          dim: data.dim || 0,
+          createdAt: data.createdAt || Date.now(),
+          chunks: data.chunks,
+          vectors: data.vectorsB64 ? base64ToArrayBuffer(data.vectorsB64) : null,
+        };
+        await saveDoc(docObj);
+        state.activeDocId = docObj.id;
+        localStorage.setItem('dm_active_doc', docObj.id);
+        renderView();
+        renderLibrary();
+        toast(`Índice "${docObj.name}" importado al instante.`);
+      } catch (err) {
+        showNotice(`No se pudo importar el índice: ${err?.message || err}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       FAVORITOS Y EXPORTACIONES
+    ========================================================================= */
+    function renderFavs() {
+      const body = $('favsBody');
+      if (!state.favorites.length) {
+        body.innerHTML = '<div class="empty-state">Aún no guardaste ninguna cita. Pulsa "☆ Guardar" en cualquier resultado.</div>';
+        return;
+      }
+      body.innerHTML = state.favorites.map((f) => `
+        <div class="list-item">
+          <div class="list-item-main">
+            <div class="list-item-title">${escapeHtml(f.docName)} · Pág. ${f.page}</div>
+            <div class="list-item-meta" style="color:var(--text); white-space:pre-wrap; margin-top:6px;">"${escapeHtml(f.text)}"</div>
+          </div>
+          <div class="list-item-actions">
+            <button class="btn btn-sm" data-fav-copy="${f.id}">Copiar</button>
+            <button class="btn btn-sm btn-danger" data-fav-del="${f.id}">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      body.querySelectorAll('[data-fav-copy]').forEach((b) => b.onclick = async () => {
+        const f = state.favorites.find((x) => x.id === b.dataset.favCopy);
+        if (!f) return;
+        await navigator.clipboard.writeText(`> "${f.text}"\n(${f.docName}, pág. ${f.page})`);
+        toast('Cita copiada.');
+      });
+      body.querySelectorAll('[data-fav-del]').forEach((b) => b.onclick = async () => {
+        await dbReq('favorites', 'readwrite', (s) => s.delete(b.dataset.favDel));
+        state.favorites = state.favorites.filter((x) => x.id !== b.dataset.favDel);
+        updateCounts();
+        renderFavs();
+        if (state.results.length) renderResults();
+      });
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* =========================================================================
+       AJUSTES Y DIAGNÓSTICO
+    ========================================================================= */
+    function renderModelOptions() {
+      $('modelOptions').innerHTML = Object.values(MODELS).map((m) => `
+        <label class="model-option ${state.modelKey === m.key ? 'active' : ''}">
+          <input type="radio" name="modelChoice" value="${m.key}" ${state.modelKey === m.key ? 'checked' : ''} />
+          <div>
+            <strong>${escapeHtml(m.name)}</strong> <span class="pill" style="margin-left:4px;">${m.size}</span>
+            <small>${escapeHtml(m.desc)}</small>
+          </div>
+        </label>
+      `).join('');
+      $('modelOptions').querySelectorAll('input[name="modelChoice"]').forEach((inp) => {
+        inp.onchange = () => {
+          state.modelKey = inp.value;
+          localStorage.setItem('dm_model_key', state.modelKey);
+          renderModelOptions();
+          updateStatusPills();
+        };
+      });
+    }
+
+    async function updateDiagnostics() {
+      $('diagDevice').textContent = state.modelDevice ? state.modelDevice.toUpperCase() : (state.forceWasm ? 'CPU (WASM forzado)' : 'Sin iniciar');
+      $('diagWebGPU').textContent = state.webgpuAvailable ? 'Sí (acelerado)' : 'No (usará WASM)';
+      if (navigator.storage?.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          $('diagStorage').textContent = `${formatBytes(est.usage)} / ${formatBytes(est.quota)}`;
+        } catch { $('diagStorage').textContent = 'N/D'; }
+      } else {
+        $('diagStorage').textContent = 'N/D';
+      }
+      if (navigator.storage?.persisted) {
+        try {
+          const p = await navigator.storage.persisted();
+          $('diagPersist').textContent = p ? 'Sí (protegido)' : 'Temporal';
+        } catch { $('diagPersist').textContent = 'N/D'; }
+      } else {
+        $('diagPersist').textContent = 'N/D';
+      }
+      $('btnForceWasm').textContent = state.forceWasm ? 'Permitir WebGPU de nuevo' : 'Forzar CPU (WASM)';
+    }
+
+    /* =========================================================================
+       MODALES Y EVENTOS
+    ========================================================================= */
+    function openModal(id) {
+      if (id === 'libraryModal') renderLibrary();
+      if (id === 'favsModal') renderFavs();
+      if (id === 'settingsModal') { renderModelOptions(); updateDiagnostics(); }
+      $(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      $(id).classList.add('hidden');
+    }
+
+    function bindEvents() {
+      window.addEventListener('online', updateStatusPills);
+      window.addEventListener('offline', updateStatusPills);
+
+      $('btnTheme').onclick = toggleTheme;
+      $('btnOpenLibrary').onclick = () => openModal('libraryModal');
+      $('btnOpenFavs').onclick = () => openModal('favsModal');
+      $('btnOpenSettings').onclick = () => openModal('settingsModal');
+      $('btnDismissFileBanner').onclick = () => $('fileProtocolBanner').classList.add('hidden');
+      $('btnCloseNotice').onclick = () => $('noticeBanner').classList.add('hidden');
+
+      document.querySelectorAll('[data-close]').forEach((b) => {
+        b.onclick = () => closeModal(b.dataset.close);
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+        bg.onclick = (e) => { if (e.target === bg) bg.classList.add('hidden'); };
+      });
+
+      // Uploads
+      const triggerPdf = () => $('pdfInput').click();
+      $('btnUpload').onclick = triggerPdf;
+      $('btnDropUpload').onclick = triggerPdf;
+      $('btnUploadFromLib').onclick = () => { closeModal('libraryModal'); triggerPdf(); };
+      $('pdfInput').onchange = (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) processPdfFile(file);
+      };
+
+      const triggerIdx = () => $('indexInput').click();
+      $('btnImportIndexHome').onclick = triggerIdx;
+      $('btnImportIndexLib').onclick = triggerIdx;
+      $('indexInput').onchange = (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) importIndexFile(file);
+      };
+
+      // Drag & Drop global
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        e.preventDefault();
+        dragDepth++;
+        $('dropOverlay').classList.remove('hidden');
+        $('dropzone').classList.add('dragover');
+      });
+      window.addEventListener('dragover', (e) => { e.preventDefault(); });
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          $('dropOverlay').classList.add('hidden');
+          $('dropzone').classList.remove('dragover');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        $('dropOverlay').classList.add('hidden');
+        $('dropzone').classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        if (file.name.toLowerCase().endsWith('.dmindex')) importIndexFile(file);
+        else processPdfFile(file);
+      });
+
+      // Botones IA
+      const prepareAI = async () => {
+        try {
+          await loadModel(state.modelKey);
+          const doc = getActiveDoc();
+          if (doc && !doc.modelId) reindexDoc(doc.id);
+        } catch (err) {
+          showNotice(`No se pudo cargar la IA: ${err?.message || err}`, 'danger');
+        }
+      };
+      $('btnPrepareAI').onclick = prepareAI;
+      $('btnEnableAIFromBar').onclick = prepareAI;
+      $('btnReindexActive').onclick = () => state.activeDocId && reindexDoc(state.activeDocId);
+      $('btnCancelJob').onclick = () => { state.cancelRequested = true; };
+
+      // Búsqueda y filtros
+      $('btnSearch').onclick = runSearch;
+      $('searchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
+      });
+      $('modeSegmented').querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => {
+          $('modeSegmented').querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.mode;
+          if ($('searchInput').value.trim()) runSearch();
+        };
+      });
+      ['chkTitlesOnly', 'scopeSelect', 'pageMin', 'pageMax'].forEach((id) => {
+        $(id).onchange = () => { if ($('searchInput').value.trim()) runSearch(); };
+      });
+
+      // Favoritos export
+      $('btnCopyAllFavs').onclick = async () => {
+        if (!state.favorites.length) return;
+        const txt = state.favorites.map((f) => `> "${f.text}"\n(${f.docName}, pág. ${f.page})`).join('\n\n');
+        await navigator.clipboard.writeText(txt);
+        toast('Todas las citas copiadas.');
+      };
+      $('btnExportFavsMd').onclick = () => {
+        if (!state.favorites.length) return;
+        const md = '# Citas guardadas — DocuMente Local\n\n' + state.favorites.map(
+          (f) => `> "${f.text}"\n>\n> — **${f.docName}**, pág. ${f.page}${f.heading ? ` (${f.heading})` : ''}`
+        ).join('\n\n---\n\n');
+        downloadFile('citas-documente.md', md, 'text/markdown;charset=utf-8');
+      };
+      $('btnExportFavsCsv').onclick = () => {
+        if (!state.favorites.length) return;
+        const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+        const csv = 'Documento,Pagina,Titulo,Cita\n' + state.favorites.map(
+          (f) => [esc(f.docName), f.page, esc(f.heading), esc(f.text)].join(',')
+        ).join('\n');
+        downloadFile('citas-documente.csv', csv, 'text/csv;charset=utf-8');
+      };
+      $('btnExportFavsJson').onclick = () => {
+        if (!state.favorites.length) return;
+        downloadFile('citas-documente.json', JSON.stringify(state.favorites, null, 2), 'application/json');
+      };
+
+      // Ajustes
+      $('btnLoadSelectedModel').onclick = async () => {
+        closeModal('settingsModal');
+        try {
+          if (state.worker && state.modelLoadedKey !== state.modelKey) {
+            state.worker.terminate();
+            state.worker = null;
+            state.modelLoadedKey = null;
+          }
+          await loadModel(state.modelKey);
+        } catch (err) {
+          showNotice(`Error cargando modelo: ${err?.message || err}`, 'danger');
+        }
+      };
+      $('btnForceWasm').onclick = () => {
+        state.forceWasm = !state.forceWasm;
+        localStorage.setItem('dm_force_wasm', state.forceWasm ? '1' : '0');
+        updateDiagnostics();
+        toast(state.forceWasm ? 'Modo CPU (WASM) activado. Recarga el modelo para aplicar.' : 'WebGPU habilitado de nuevo.');
+      };
+      $('btnRequestPersist').onclick = async () => {
+        if (!navigator.storage?.persist) return toast('Tu navegador no soporta esta opción.');
+        const ok = await navigator.storage.persist();
+        updateDiagnostics();
+        toast(ok ? 'Almacenamiento persistente concedido.' : 'El navegador mantuvo almacenamiento temporal.');
+      };
+      $('btnClearModelCache').onclick = async () => {
+        if (!confirm('¿Borrar la caché de modelos IA descargados?')) return;
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          for (const k of keys) {
+            if (k.includes('transformers')) await caches.delete(k);
+          }
+        }
+        if (state.worker) { state.worker.terminate(); state.worker = null; }
+        state.modelLoadedKey = null;
+        state.modelDevice = null;
+        updateStatusPills();
+        updateDiagnostics();
+        toast('Caché de modelos IA eliminada.');
+      };
+      $('btnClearAllDocs').onclick = async () => {
+        if (!confirm('¿Eliminar toda la biblioteca de PDFs indexados?')) return;
+        await dbReq('docs', 'readwrite', (s) => s.clear());
+        state.docs = [];
+        state.activeDocId = null;
+        state.results = [];
+        localStorage.removeItem('dm_active_doc');
+        updateCounts();
+        renderView();
+        updateDiagnostics();
+        toast('Biblioteca limpiada.');
+      };
+
+      // Atajos de teclado
+      document.addEventListener('keydown', (e) => {
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          $('searchInput').focus();
+          $('searchInput').select();
+        } else if (e.key === '/' && !typing && getActiveDoc()) {
+          e.preventDefault();
+          $('searchInput').focus();
+        } else if (e.key === 'Escape') {
+          ['libraryModal', 'favsModal', 'settingsModal'].forEach(closeModal);
+          if (document.activeElement === $('searchInput')) $('searchInput').blur();
+        } else if (!typing && state.results.length) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            state.selectedIndex = Math.min(state.results.length - 1, state.selectedIndex + 1);
+            renderResults();
+            document.querySelector(`.result-card[data-idx="${state.selectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            state.selectedIndex = Math.max(0, state.selectedIndex - 1);
+            renderResults();
+            document.querySelector(`.result-card[data-idx="${state.selectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+          } else if (e.key.toLowerCase() === 'c' && state.selectedIndex >= 0 && !e.ctrlKey && !e.metaKey) {
+            handleResultAction('copy', state.selectedIndex);
+          }
+        }
+      });
+    }
+
+    /* =========================================================================
+       INICIALIZACIÓN
+    ========================================================================= */
+    async function init() {
+      initTheme();
+      bindEvents();
+
+      if (location.protocol === 'file:') {
+        $('fileProtocolBanner').classList.remove('hidden');
+      }
+
+      if (typeof navigator !== 'undefined' && 'gpu' in navigator) {
+        try {
+          state.webgpuAvailable = !!(await navigator.gpu.requestAdapter());
+        } catch { state.webgpuAvailable = false; }
+      }
+
+      navigator.storage?.persist?.().catch(() => {});
+
+      state.db = await openDB();
+      await loadAllFromDB();
+      updateStatusPills();
+    }
+
+    init().catch((err) => {
+      console.error(err);
+      showNotice(`Error al iniciar la aplicación: ${err?.message || err}`, 'danger');
+    });
+  </script>
+</body>
+</html>
